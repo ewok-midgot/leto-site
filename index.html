@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leto</title>
+<meta name="description" content="A small, sarcastic robot who lives in a tiny town and decides for himself what to do all day.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect y='2' width='16' height='12' rx='4' fill='%2317161c'/><path d='M3 6h3v4H3zM10 7h3v3h-3z' fill='%23ffc062'/></svg>">
+<style>
+  html, body { margin: 0; height: 100%; background: #2b3160; overflow: hidden; }
+  #leto { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+  #asleep { height: 100dvh; display: grid; place-items: center; text-align: center; padding: 20px; box-sizing: border-box; font: 600 18px/1.5 "Segoe UI", system-ui, sans-serif; color: #f3ede2; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<p id="asleep" role="status" style="margin:0">Checking whether Leto is up...</p>
+<iframe id="leto" title="Leto, a small robot living in a 3D town" allow="local-network-access" hidden></iframe>
+<script>
+  // Leto's Tailscale address. Change it here if he moves to another computer.
+  const LETO = 'https://desktop-gkrahuw.tail86a90.ts.net';
+  const frame = document.getElementById('leto'), note = document.getElementById('asleep');
+  let up = false, misses = 0;
+  async function check() {
+    try {
+      const res = await fetch(`${LETO}/awake`, { cache: 'no-store', signal: AbortSignal.timeout(15000) });
+      if (!res.ok) throw new Error(res.status);
+      misses = 0;
+      if (!up) { up = true; frame.src = `${LETO}/?full`; frame.hidden = false; note.hidden = true; }
+    } catch {
+      if (up && ++misses < 2) return; // one hiccup is not a nap
+      up = false; frame.hidden = true; frame.removeAttribute('src'); note.hidden = false;
+      note.textContent = "Leto is asleep. He'll be back, complaining.";
+      // On Leto's own computer the browser counts him as a local device and may block him until allowed.
+      const local = await navigator.permissions?.query({ name: 'local-network-access' }).catch(() => null);
+      if (local?.state === 'denied') note.textContent = "Your browser is blocking Leto. Click the icon left of the web address, allow local network access, then refresh.";
+    }
+  }
+  check(); setInterval(check, 30000);
+</script>
+</body>
+</html>
