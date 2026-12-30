@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'self' https://desktop-gkrahuw.tail86a90.ts.net; form-action 'none'; base-uri 'none'">
+<title>Leto console</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect y='2' width='16' height='12' rx='4' fill='%2317161c'/><path d='M3 6h3v4H3zM10 7h3v3h-3z' fill='%23ffc062'/></svg>">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<div class="desk">
+  <header>
+    <div><h1>Console</h1><p id="fresh" role="status">Loading</p></div>
+    <div class="row"><label>Show <select id="range"><option value="7">last 7 days</option><option value="30" selected>last 30 days</option><option value="90">last 90 days</option></select></label><a href="/">See Leto</a></div>
+  </header>
+  <div class="box" id="shut" hidden><p id="why"></p><p><a href="login.html">Log in</a></p></div>
+  <div id="open" hidden>
+    <div class="grid four" id="stats"></div>
+    <div class="grid two"><section class="box" id="visits"></section><section class="box" id="messages"></section></div>
+    <div class="grid two"><section class="box"><h2>Where visitors came from</h2><div id="refs"></div></section><section class="box"><h2>What they used</h2><div id="devices"></div></section></div>
+    <section class="box grid"><h2>Accounts</h2><p id="note" class="says good" role="status" hidden></p><div class="scroll" id="users"></div></section>
+    <div class="grid two"><section class="box"><h2>Leto</h2><dl class="facts" id="leto"></dl></section><section class="box"><h2>Program log</h2><div class="log" id="log" tabindex="0" aria-label="Program log"></div></section></div>
+    <p class="empty" id="since"></p>
+  </div>
+</div>
+<script src="site.js"></script>
+<script src="console.js"></script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'self' https://desktop-gkrahuw.tail86a90.ts.net; form-action 'none'; base-uri 'none'">
+<title>Log in to Leto's town</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect y='2' width='16' height='12' rx='4' fill='%2317161c'/><path d='M3 6h3v4H3zM10 7h3v3h-3z' fill='%23ffc062'/></svg>">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="door">
+<main>
+  <div class="face" id="face" aria-hidden="true"><div><i></i><i></i></div></div>
+  <div class="panel">
+    <section id="enter">
+      <h1 id="title">Log in</h1>
+      <p id="blurb">Leto will know it's you. He won't make a fuss.</p>
+      <form id="form">
+        <p class="says" id="says" role="alert" hidden></p>
+        <label>Username <small id="nameHint" hidden>Leto may say it out loud, so don't use your real name.</small>
+          <input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" required></label>
+        <label for="password">Password <small id="passHint" hidden>At least 8 characters. There's no email reset, so save it somewhere.</small></label>
+        <span class="secret"><input id="password" name="password" type="password" autocomplete="current-password" maxlength="200" required><button type="button" id="peek" aria-pressed="false" aria-label="Show password">Show</button></span>
+        <label class="tick"><input type="checkbox" id="stay" checked> Stay logged in</label>
+        <button id="go">Log in</button>
+      </form>
+      <p class="swap"><span id="swapText">New here?</span> <button type="button" id="swap">Make an account</button></p>
+      <hr>
+      <button type="button" class="quiet wide" id="guest">Look around as a guest</button>
+      <p class="fine">Guests can watch all day but only get 3 messages.</p>
+    </section>
+    <section id="inside" hidden>
+      <h1>Hi, <span id="who"></span></h1>
+      <p>You're logged in. Leto knows you by this name.</p>
+      <div class="row"><button id="visit">Go see Leto</button><button id="console" class="quiet" hidden>Open console</button><button id="out" class="quiet">Log out</button></div>
+      <hr>
+      <p class="says" id="saysIn" role="status" hidden></p>
+      <details><summary>Change password</summary>
+        <form id="change"><label>Current password <input id="old" type="password" autocomplete="current-password" maxlength="200" required></label><label>New password <input id="new" type="password" autocomplete="new-password" minlength="8" maxlength="200" required></label><button>Change password</button></form></details>
+      <details><summary>Delete account</summary>
+        <form id="erase"><p>This removes your account for good. Leto may remember your username for a little while.</p><label>Password <input id="last" type="password" autocomplete="current-password" maxlength="200" required></label><button>Delete my account</button></form></details>
+    </section>
+  </div>
+  <a class="home" href="/">Back to Leto</a>
+</main>
+<script src="site.js"></script>
+<script src="login.js"></script>
+</body>
+</html>

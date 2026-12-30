@@ -6,8 +6,10 @@
 <title>Leto</title>
 <meta name="description" content="A small, sarcastic robot who lives in a tiny town and decides for himself what to do all day.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect y='2' width='16' height='12' rx='4' fill='%2317161c'/><path d='M3 6h3v4H3zM10 7h3v3h-3z' fill='%23ffc062'/></svg>">
+<link rel="stylesheet" href="site.css">
 <style>
   html, body { margin: 0; height: 100%; background: #2b3160; overflow: hidden; }
+  #gate { position: fixed; inset: 0; overflow: auto; background: rgb(23 22 28 / .55); }
   #leto { position: fixed; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
   #asleep { height: 100dvh; display: grid; place-items: center; text-align: center; padding: 20px; box-sizing: border-box; font: 600 18px/1.5 "Segoe UI", system-ui, sans-serif; color: #f3ede2; }
   [hidden] { display: none !important; }
@@ -16,9 +18,20 @@
 <body>
 <p id="asleep" role="status" style="margin:0">Checking whether Leto is up...</p>
 <iframe id="leto" title="Leto, a small robot living in a 3D town" allow="local-network-access" hidden></iframe>
+<div class="door" id="gate" hidden>
+  <main role="dialog" aria-labelledby="hello">
+    <div class="face" aria-hidden="true"><div><i></i><i></i></div></div>
+    <div class="panel">
+      <h1 id="hello">This is Leto</h1>
+      <p>He's a small gloomy robot who lives here and does what he likes. You can talk to him.</p>
+      <p class="says" id="trouble" role="alert" hidden></p>
+      <div class="stack"><a class="button" href="login.html#new">Make an account</a><a class="button quiet" href="login.html">Log in</a><button class="quiet" id="guest">Look around as a guest</button></div>
+      <p class="fine">Guests can watch all day but only get 3 messages.</p>
+    </div>
+  </main>
+</div>
+<script src="site.js"></script>
 <script>
-  // Leto's Tailscale address. Change it here if he moves to another computer.
-  const LETO = 'https://desktop-gkrahuw.tail86a90.ts.net';
   const frame = document.getElementById('leto'), note = document.getElementById('asleep');
   let up = false, misses = 0;
   async function check() {
@@ -26,10 +39,10 @@
       const res = await fetch(`${LETO}/awake`, { cache: 'no-store', signal: AbortSignal.timeout(15000) });
       if (!res.ok) throw new Error(res.status);
       misses = 0;
-      if (!up) { up = true; frame.src = `${LETO}/?full`; frame.hidden = false; note.hidden = true; }
+      if (!up) { up = true; frame.src = `${LETO}/?full`; frame.hidden = false; note.hidden = true; welcome(); }
     } catch {
       if (up && ++misses < 2) return; // one hiccup is not a nap
-      up = false; frame.hidden = true; frame.removeAttribute('src'); note.hidden = false;
+      up = false; gate.hidden = true; frame.hidden = true; frame.removeAttribute('src'); note.hidden = false;
       note.textContent = "Leto is asleep. He'll be back, complaining.";
       // On Leto's own computer the browser counts him as a local device and may block him until allowed.
       const local = await navigator.permissions?.query({ name: 'local-network-access' }).catch(() => null);
@@ -44,6 +57,22 @@
     frame.style.top = zoomed ? '' : `${Math.max(0, view.offsetTop)}px`;
   }
   view?.addEventListener('resize', fit); view?.addEventListener('scroll', fit);
+  // Ask newcomers to log in, sign up or go in as a guest. The town is already moving behind the question.
+  const gate = document.getElementById('gate'), guest = document.getElementById('guest');
+  const shut = (yes) => { gate.hidden = !yes; frame.inert = yes; };
+  async function welcome() {
+    const { ok, data } = await ask('me');
+    if (ok && !data.user && !data.guest) { session.set(null); shut(true); } else shut(false); // if accounts can't be reached, let people watch
+  }
+  guest.onclick = async () => {
+    guest.disabled = true; const trouble = await enterAsGuest(); guest.disabled = false;
+    document.getElementById('trouble').textContent = trouble; document.getElementById('trouble').hidden = !trouble;
+    if (!trouble) { shut(false); introduce(); }
+  };
+  // Tell Leto who is logged in. Only his own address ever gets the login.
+  const introduce = () => frame.contentWindow.postMessage({ type: 'leto-login', token: session.get() }, LETO);
+  addEventListener('message', (e) => { if (e.source === frame.contentWindow && e.origin === LETO && e.data?.type === 'leto-ready') introduce(); });
+  countVisit('/');
   check(); setInterval(check, 30000);
 </script>
 </body>
