@@ -32,4 +32,8 @@ async function ask(path, body) {
     return { ok: res.ok, status: res.status, data };
   } catch { return { ok: false, status: 0, data: { error: "Leto is asleep, so this can't be reached right now. Try again later." } }; }
 }
-const countVisit = (page) => ask('hit', { page, ref: document.referrer });
+// Counts somebody arriving. Moving from one of our own pages to another is still the same visit.
+function countVisit(page) {
+  let from = ''; try { from = new URL(document.referrer).hostname; } catch { /* typed in, or hidden */ }
+  if (from !== location.hostname && from !== new URL(LETO).hostname) ask('hit', { page, ref: document.referrer });
+}
