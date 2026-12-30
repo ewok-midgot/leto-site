@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>Leto</title>
 <meta name="description" content="A small, sarcastic robot who lives in a tiny town and decides for himself what to do all day.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect y='2' width='16' height='12' rx='4' fill='%2317161c'/><path d='M3 6h3v4H3zM10 7h3v3h-3z' fill='%23ffc062'/></svg>">
 <style>
   html, body { margin: 0; height: 100%; background: #2b3160; overflow: hidden; }
-  #leto { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+  #leto { position: fixed; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
   #asleep { height: 100dvh; display: grid; place-items: center; text-align: center; padding: 20px; box-sizing: border-box; font: 600 18px/1.5 "Segoe UI", system-ui, sans-serif; color: #f3ede2; }
   [hidden] { display: none !important; }
 </style>
@@ -36,6 +36,14 @@
       if (local?.state === 'denied') note.textContent = "Your browser is blocking Leto. Click the icon left of the web address, allow local network access, then refresh.";
     }
   }
+  // Keep Leto exactly as big as the part of the screen the phone's keyboard leaves free, and put him back afterwards.
+  const view = window.visualViewport;
+  function fit() {
+    const zoomed = view.scale > 1.01; // somebody is pinching to look closer, so leave the size alone
+    frame.style.height = zoomed ? '' : `${view.height}px`;
+    frame.style.top = zoomed ? '' : `${Math.max(0, view.offsetTop)}px`;
+  }
+  view?.addEventListener('resize', fit); view?.addEventListener('scroll', fit);
   check(); setInterval(check, 30000);
 </script>
 </body>
