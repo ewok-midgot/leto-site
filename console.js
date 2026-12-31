@@ -48,7 +48,7 @@ function showEvent(d, turn) {
   if (turn < drawn) return; drawn = turn;
   const known = 'event' in d, e = d.event, b = d.lastBattle, had = [$('eventStart'), $('eventStop')].includes(document.activeElement);
   eventOn = !!e;
-  $('eventNow').textContent = !known ? 'Restart Leto to unlock this.' : e ? `Attempt ${e.try}, ${e.title[0].toLowerCase()}${e.title.slice(1)}. ${passed(e.elapsed)} so far.` : b ? `Last battle: ${b.won ? 'won' : 'brought home'} on attempt ${b.tries}, ${dayOf(b.at)}.` : '';
+  $('eventNow').textContent = !known ? 'Restart Leto to unlock this.' : e ? `${e.try ? `Attempt ${e.try}, ${e.title[0].toLowerCase()}${e.title.slice(1)}` : e.title}. ${passed(e.elapsed)} so far.` : b ? `Last battle: ${b.tries ? `${b.won ? 'won' : 'brought home'} on attempt ${b.tries}` : 'called off before he left'}, ${dayOf(b.at)}.` : '';
   $('eventNow').classList.toggle('on', eventOn);
   $('eventStart').hidden = !known || eventOn; $('eventStop').hidden = !eventOn;
   if (had && known) $(eventOn ? 'eventStop' : 'eventStart').focus();
@@ -61,7 +61,7 @@ async function setEvent(body, sure) {
   $('eventError').textContent = ok ? '' : data.error; $('eventError').hidden = ok;
   if (ok) showEvent(data, turn); load();
 }
-$('eventStart').onclick = () => setEvent({ do: 'start', kind: 'dday' }, 'Send Leto to D-Day now? Everyone watching will see it. It takes 5 to 8 minutes, and until then he does nothing else.');
+$('eventStart').onclick = () => setEvent({ do: 'start', kind: 'dday' }, 'Send Leto to D-Day now? Everyone watching will see it. It takes 6 to 9 minutes, and until then he does nothing else.');
 $('eventStop').onclick = () => setEvent({ do: 'stop' }, 'Bring Leto home before the battle is over?');
 setInterval(async () => { if (!eventOn || document.hidden) return; const turn = ++asked, { ok, data } = await ask('event'); if (ok) showEvent(data, turn); }, 2500);
 
