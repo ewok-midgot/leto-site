@@ -39,30 +39,35 @@ const people = ({ users, local }) => (users.length ? [table(['Username', 'Messag
     ...(local ? [u.admin ? act('Remove owner', () => manage(u, 'visitor', `Stop ${u.name} from opening the console?`)) : act('Make owner', () => manage(u, 'owner', `Let ${u.name} open this console from anywhere? Leto will also treat them as his human.`))] : []),
     act('Reset password', () => manage(u, 'reset', `Give ${u.name} a new password? Their old one stops working.`)), act('Delete', () => manage(u, 'delete', `Delete the account ${u.name}? This can't be undone.`)))]))] : [el('p', 'empty', 'Nobody has made an account yet.')]);
 
-// ---------- the live event ----------
-// The parts of the box stay put and only their words change, so a button never disappears under your finger or your keyboard.
+// ---------- the live events ----------
+// The parts of a box stay put and only their words change, so a button never disappears under your finger or your keyboard.
 let eventOn = false, asked = 0, drawn = 0; // asked and drawn: an answer that arrives late never overwrites a newer one
 const passed = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const dayOf = (t) => { const mid = (x) => new Date(x).setHours(0, 0, 0, 0), n = Math.round((mid(Date.now()) - mid(t)) / 86400000); return n === 1 ? 'yesterday' : n > 1 && n < 7 ? `${n} days ago` : ago(t); };
+const dday = (d) => { const b = d.lastBattle; return b ? `Last battle: ${b.tries ? `${b.won ? 'won' : 'brought home'} on attempt ${b.tries}` : 'called off before he left'}, ${dayOf(b.at)}.` : ''; };
+const party = (d) => { const l = d.lastParty, at = new Date(d.nextParty).toLocaleString('en-US', { timeZone: 'America/Chicago', month: 'long', day: 'numeric', year: 'numeric' }); return `${l ? `Last party: ${l.held ? `welcomed ${l.year}` : 'called off before midnight'}, ${dayOf(l.at)}. ` : ''}Starts by itself for ${at}, with the cork at 12:00 AM Central. Leto has to be running.`; };
+const EVENTS = [
+  { kind: 'dday', id: 'dday', known: (d) => 'event' in d, idle: dday, start: 'Send Leto to D-Day now? Everyone watching will see it. It takes 6 to 9 minutes, and until then he does nothing else.', stop: 'Bring Leto home before the battle is over?' },
+  { kind: 'newyear', id: 'party', known: (d) => 'nextParty' in d, idle: party, start: "Start the New Year's party now? Everyone watching will see it. It takes about three minutes. The one at midnight still happens.", stop: 'End the party now?' },
+];
 function showEvent(d, turn) {
-  if (turn < drawn) return; drawn = turn;
-  const known = 'event' in d, e = d.event, b = d.lastBattle, had = [$('eventStart'), $('eventStop')].includes(document.activeElement);
-  eventOn = !!e;
-  $('eventNow').textContent = !known ? 'Restart Leto to unlock this.' : e ? `${e.try ? `Attempt ${e.try}, ${e.title[0].toLowerCase()}${e.title.slice(1)}` : e.title}. ${passed(e.elapsed)} so far.` : b ? `Last battle: ${b.tries ? `${b.won ? 'won' : 'brought home'} on attempt ${b.tries}` : 'called off before he left'}, ${dayOf(b.at)}.` : '';
-  $('eventNow').classList.toggle('on', eventOn);
-  $('eventStart').hidden = !known || eventOn; $('eventStop').hidden = !eventOn;
-  if (had && known) $(eventOn ? 'eventStop' : 'eventStart').focus();
+  if (turn < drawn) return; drawn = turn; const e = d.event; eventOn = !!e;
+  for (const v of EVENTS) {
+    const known = v.known(d), on = e?.kind === v.kind, now = $(`${v.id}Now`), start = $(`${v.id}Start`), stop = $(`${v.id}Stop`), had = [start, stop].includes(document.activeElement);
+    now.textContent = !known ? 'Restart Leto to unlock this.' : on ? `${e.try ? `Attempt ${e.try}, ${e.title[0].toLowerCase()}${e.title.slice(1)}` : e.title}. ${passed(e.elapsed)} so far.` : e ? 'He is busy with the other event.' : v.idle(d);
+    now.classList.toggle('on', on); start.hidden = !known || eventOn; stop.hidden = !on;
+    if (had && known && (on || !e)) (on ? stop : start).focus();
+  }
 }
-async function setEvent(body, sure) {
+async function setEvent(v, body, sure) {
   if (!confirm(sure)) return;
-  const turn = ++asked, buttons = [$('eventStart'), $('eventStop')], from = document.activeElement; for (const b of buttons) b.disabled = true;
+  const turn = ++asked, buttons = [$(`${v.id}Start`), $(`${v.id}Stop`)], from = document.activeElement; for (const b of buttons) b.disabled = true;
   const { ok, data } = await ask('event', body); for (const b of buttons) b.disabled = false;
   if (buttons.includes(from) && document.activeElement === document.body) from.focus(); // a disabled button drops the keyboard's place
-  $('eventError').textContent = ok ? '' : data.error; $('eventError').hidden = ok;
+  const error = $(`${v.id}Error`); error.textContent = ok ? '' : data.error; error.hidden = ok;
   if (ok) showEvent(data, turn); load();
 }
-$('eventStart').onclick = () => setEvent({ do: 'start', kind: 'dday' }, 'Send Leto to D-Day now? Everyone watching will see it. It takes 6 to 9 minutes, and until then he does nothing else.');
-$('eventStop').onclick = () => setEvent({ do: 'stop' }, 'Bring Leto home before the battle is over?');
+for (const v of EVENTS) { $(`${v.id}Start`).onclick = () => setEvent(v, { do: 'start', kind: v.kind }, v.start); $(`${v.id}Stop`).onclick = () => setEvent(v, { do: 'stop' }, v.stop); }
 setInterval(async () => { if (!eventOn || document.hidden) return; const turn = ++asked, { ok, data } = await ask('event'); if (ok) showEvent(data, turn); }, 2500);
 
 let busy = false;
@@ -83,7 +88,7 @@ async function load() {
   fill('messages', v.days, chart('Messages per day', ['Day', 'Messages'], 'messages', (d) => (d.messages === 1 ? 'message' : 'messages')));
   fill('refs', v.refs, list('Site', 'Typed in or unknown')); fill('devices', v.devices, list('Device', 'Unknown'));
   fill('users', { users: v.users, local: v.local }, people);
-  fill('leto', [['Status', L.note || L.status], ['Doing', v.event ? 'Away at D-Day' : `${L.action} at the ${L.place}, feeling ${L.mood}`], ['Battery', `${Math.round(L.battery)}%`], ['Brain', L.name], ['Spent today', L.spent === null ? 'nothing, he runs locally' : `$${L.spent.toFixed(3)} of $${L.cap.toFixed(2)}`], ['Running for', long(L.up)], ['Made', `${many(L.builds, 'building')}, ${many(L.songs, 'song')}`]],
+  fill('leto', [['Status', L.note || L.status], ['Doing', v.event ? (v.event.kind === 'newyear' ? 'At a party' : 'Away at D-Day') : `${L.action} at the ${L.place}, feeling ${L.mood}`], ['Battery', `${Math.round(L.battery)}%`], ['Brain', L.name], ['Spent today', L.spent === null ? 'nothing, he runs locally' : `$${L.spent.toFixed(3)} of $${L.cap.toFixed(2)}`], ['Running for', long(L.up)], ['Made', `${many(L.builds, 'building')}, ${many(L.songs, 'song')}`]],
     (d) => d.flatMap(([k, t]) => [el('dt', '', k), el('dd', '', t)]));
   fill('log', v.log, (d) => (d.length ? [...d].reverse().map((l) => el('div', l.level, el('time', '', new Date(l.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })), l.text)) : [el('p', 'empty', 'Nothing logged yet.')]));
   $('since').textContent = `Counting since ${new Date(v.since).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}. Visits while Leto's computer is off can't be counted. No cookies are used and no addresses are stored.`;

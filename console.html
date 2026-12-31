@@ -19,11 +19,18 @@
   <div id="open" hidden>
     <div class="grid four" id="stats"></div>
     <section class="box grid live" aria-labelledby="eventName">
-      <h2 id="eventName">Live event</h2>
+      <h2 id="eventName">Live event: D-Day</h2>
       <p>Leto gets a draft letter, says goodbye to the duck and leaves on an army bus. Then he storms the beach and the trenches on D-Day, for everyone watching, and he only comes home once he wins.</p>
-      <p id="eventNow" class="now"></p>
-      <p id="eventError" class="says" role="alert" hidden></p>
-      <div class="row"><button type="button" id="eventStart" hidden>Send him to D-Day</button><button type="button" class="quiet" id="eventStop" hidden>Bring him home</button></div>
+      <p id="ddayNow" class="now"></p>
+      <p id="ddayError" class="says" role="alert" hidden></p>
+      <div class="row"><button type="button" id="ddayStart" hidden>Send him to D-Day</button><button type="button" class="quiet" id="ddayStop" hidden>Bring him home</button></div>
+    </section>
+    <section class="box grid live" aria-labelledby="partyName">
+      <h2 id="partyName">Live event: New Year's party</h2>
+      <p>Leto puts on the tuxedo, the duck wears a party hat, and they count down together. Then the champagne goes off, and so do the fireworks. It takes about three minutes.</p>
+      <p id="partyNow" class="now"></p>
+      <p id="partyError" class="says" role="alert" hidden></p>
+      <div class="row"><button type="button" id="partyStart" hidden>Start the party now</button><button type="button" class="quiet" id="partyStop" hidden>End the party</button></div>
     </section>
     <div class="grid two"><section class="box" id="visits"></section><section class="box" id="messages"></section></div>
     <div class="grid two"><section class="box"><h2>Where visitors came from</h2><div id="refs"></div></section><section class="box"><h2>What they used</h2><div id="devices"></div></section></div>
