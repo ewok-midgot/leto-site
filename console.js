@@ -39,10 +39,36 @@ const people = ({ users, local }) => (users.length ? [table(['Username', 'Messag
     ...(local ? [u.admin ? act('Remove owner', () => manage(u, 'visitor', `Stop ${u.name} from opening the console?`)) : act('Make owner', () => manage(u, 'owner', `Let ${u.name} open this console from anywhere? Leto will also treat them as his human.`))] : []),
     act('Reset password', () => manage(u, 'reset', `Give ${u.name} a new password? Their old one stops working.`)), act('Delete', () => manage(u, 'delete', `Delete the account ${u.name}? This can't be undone.`)))]))] : [el('p', 'empty', 'Nobody has made an account yet.')]);
 
+// ---------- the live event ----------
+// The parts of the box stay put and only their words change, so a button never disappears under your finger or your keyboard.
+let eventOn = false, asked = 0, drawn = 0; // asked and drawn: an answer that arrives late never overwrites a newer one
+const passed = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const dayOf = (t) => { const mid = (x) => new Date(x).setHours(0, 0, 0, 0), n = Math.round((mid(Date.now()) - mid(t)) / 86400000); return n === 1 ? 'yesterday' : n > 1 && n < 7 ? `${n} days ago` : ago(t); };
+function showEvent(d, turn) {
+  if (turn < drawn) return; drawn = turn;
+  const known = 'event' in d, e = d.event, b = d.lastBattle, had = [$('eventStart'), $('eventStop')].includes(document.activeElement);
+  eventOn = !!e;
+  $('eventNow').textContent = !known ? 'Restart Leto to unlock this.' : e ? `Attempt ${e.try}, ${e.title[0].toLowerCase()}${e.title.slice(1)}. ${passed(e.elapsed)} so far.` : b ? `Last battle: ${b.won ? 'won' : 'brought home'} on attempt ${b.tries}, ${dayOf(b.at)}.` : '';
+  $('eventNow').classList.toggle('on', eventOn);
+  $('eventStart').hidden = !known || eventOn; $('eventStop').hidden = !eventOn;
+  if (had && known) $(eventOn ? 'eventStop' : 'eventStart').focus();
+}
+async function setEvent(body, sure) {
+  if (!confirm(sure)) return;
+  const turn = ++asked, buttons = [$('eventStart'), $('eventStop')], from = document.activeElement; for (const b of buttons) b.disabled = true;
+  const { ok, data } = await ask('event', body); for (const b of buttons) b.disabled = false;
+  if (buttons.includes(from) && document.activeElement === document.body) from.focus(); // a disabled button drops the keyboard's place
+  $('eventError').textContent = ok ? '' : data.error; $('eventError').hidden = ok;
+  if (ok) showEvent(data, turn); load();
+}
+$('eventStart').onclick = () => setEvent({ do: 'start', kind: 'dday' }, 'Send Leto to D-Day now? Everyone watching will see it. It takes 5 to 8 minutes, and until then he does nothing else.');
+$('eventStop').onclick = () => setEvent({ do: 'stop' }, 'Bring Leto home before the battle is over?');
+setInterval(async () => { if (!eventOn || document.hidden) return; const turn = ++asked, { ok, data } = await ask('event'); if (ok) showEvent(data, turn); }, 2500);
+
 let busy = false;
 async function load() {
   if (busy) return; busy = true;
-  const { ok, status, data } = await ask(`console?days=${$('range').value}`); busy = false;
+  const turn = ++asked, { ok, status, data } = await ask(`console?days=${$('range').value}`); busy = false;
   if (!ok) {
     $('fresh').textContent = status ? '' : data.error;
     if (status) { $('open').hidden = true; $('shut').hidden = false; $('why').textContent = status === 401 ? "This page is for Leto's human. Log in with your owner account." : data.error; }
@@ -52,11 +78,12 @@ async function load() {
   $('fresh').textContent = `Updated ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
   fill('stats', [['Messages to Leto', num(v.messages.total), `${num(v.messages.today)} today. You ${num(v.messages.owner)}, accounts ${num(v.messages.members)}, guests ${num(v.messages.total - v.messages.owner - v.messages.members)}`], ['Visits today', num(v.today.visits), `by ${many(v.today.people, 'person', 'people')}, ${num(v.visits)} all time`], ['Watching right now', num(v.watching), 'people with Leto open'], ['Accounts', num(v.accounts), 'signed up']],
     (d) => d.map(([name, big, small]) => el('section', 'box stat', el('h2', '', name), el('b', '', big), el('span', '', small))));
+  showEvent(v, turn);
   fill('visits', v.days, chart('Visits per day', ['Day', 'Visits', 'People'], 'visits', (d) => `${d.visits === 1 ? 'visit' : 'visits'} by ${many(d.people, 'person', 'people')}`));
   fill('messages', v.days, chart('Messages per day', ['Day', 'Messages'], 'messages', (d) => (d.messages === 1 ? 'message' : 'messages')));
   fill('refs', v.refs, list('Site', 'Typed in or unknown')); fill('devices', v.devices, list('Device', 'Unknown'));
   fill('users', { users: v.users, local: v.local }, people);
-  fill('leto', [['Status', L.note || L.status], ['Doing', `${L.action} at the ${L.place}, feeling ${L.mood}`], ['Battery', `${Math.round(L.battery)}%`], ['Brain', L.name], ['Spent today', L.spent === null ? 'nothing, he runs locally' : `$${L.spent.toFixed(3)} of $${L.cap.toFixed(2)}`], ['Running for', long(L.up)], ['Made', `${many(L.builds, 'building')}, ${many(L.songs, 'song')}`]],
+  fill('leto', [['Status', L.note || L.status], ['Doing', v.event ? 'Away at D-Day' : `${L.action} at the ${L.place}, feeling ${L.mood}`], ['Battery', `${Math.round(L.battery)}%`], ['Brain', L.name], ['Spent today', L.spent === null ? 'nothing, he runs locally' : `$${L.spent.toFixed(3)} of $${L.cap.toFixed(2)}`], ['Running for', long(L.up)], ['Made', `${many(L.builds, 'building')}, ${many(L.songs, 'song')}`]],
     (d) => d.flatMap(([k, t]) => [el('dt', '', k), el('dd', '', t)]));
   fill('log', v.log, (d) => (d.length ? [...d].reverse().map((l) => el('div', l.level, el('time', '', new Date(l.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })), l.text)) : [el('p', 'empty', 'Nothing logged yet.')]));
   $('since').textContent = `Counting since ${new Date(v.since).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}. Visits while Leto's computer is off can't be counted. No cookies are used and no addresses are stored.`;

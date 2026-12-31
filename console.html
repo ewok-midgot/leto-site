@@ -18,6 +18,13 @@
   <div class="box" id="shut" hidden><p id="why"></p><p><a href="login.html">Log in</a></p></div>
   <div id="open" hidden>
     <div class="grid four" id="stats"></div>
+    <section class="box grid live" aria-labelledby="eventName">
+      <h2 id="eventName">Live event</h2>
+      <p>Sends Leto to storm the beach and the trenches on D-Day, for everyone watching, and he only comes home once he wins.</p>
+      <p id="eventNow" class="now"></p>
+      <p id="eventError" class="says" role="alert" hidden></p>
+      <div class="row"><button type="button" id="eventStart" hidden>Send him to D-Day</button><button type="button" class="quiet" id="eventStop" hidden>Bring him home</button></div>
+    </section>
     <div class="grid two"><section class="box" id="visits"></section><section class="box" id="messages"></section></div>
     <div class="grid two"><section class="box"><h2>Where visitors came from</h2><div id="refs"></div></section><section class="box"><h2>What they used</h2><div id="devices"></div></section></div>
     <section class="box grid"><h2>Accounts</h2><p id="note" class="says good" role="status" hidden></p><div class="scroll" id="users"></div></section>
